@@ -1,0 +1,33 @@
+# Секреты
+.env
+.env.local
+.env.*.local
+
+# Go
+*.exe
+*.out
+*.test
+/backend/bin/
+/backend/api
+coverage.out
+# go.sum намеренно НЕ игнорируется: он нужен для воспроизводимых сборок
+# и проверки контрольных сумм зависимостей.
+
+# Node
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+
+# Редакторы
+.vscode/
+.idea/
+*.swp
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Логи и временное
+*.log
+tmp/
