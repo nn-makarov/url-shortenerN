@@ -172,6 +172,62 @@ docs/                   контракт API, схема БД, разбор пр
 
 ---
 
+## Как развёрнут этот экземпляр
+
+Учебный проект, поэтому схема упрощённая. Здесь описано фактическое
+состояние — оно отличается от «правильного» варианта в
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+**Один хост, один порт 80.** На сервере уже стоял nginx, поэтому Caddy не
+ставился. Конфиг лежит в [`deploy/nginx-url-shortener.conf`](deploy/nginx-url-shortener.conf),
+на сервере он копируется в `/etc/nginx/sites-available/url-shortener`.
+Интерфейс, API и короткие ссылки живут на одном адресе; маршруты SPA в
+конфиге перечислены явно, всё остальное подходящей длины уходит на
+бэкенд как короткий код.
+
+**Без домена и без TLS.** Доступ по IP, трафик не шифруется — пароли и
+токены идут открытым текстом. Для пета приемлемо, для чего-то серьёзного
+нет. Появится домен — впишите его в `server_name` и получите сертификат
+через `certbot --nginx`.
+
+**Порты контейнеров закрыты снаружи.** `api` и `frontend` слушают только
+`127.0.0.1`, до них ходит nginx. У `postgres` публикации нет вовсе:
+на сервере 5432 занят системным PostgreSQL от соседнего проекта, а
+контейнерам порт на хосте и не нужен — они общаются по внутренней сети.
+
+**Swap обязателен.** На машине 961 МБ памяти и несколько проектов рядом.
+Без swap сборка Go валит сервер по OOM. Двух гигабайт хватает: при сборке
+расходуется около 110 МБ.
+
+```bash
+fallocate -l 2G /swapfile && chmod 600 /swapfile
+mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
+
+**Compose ставится отдельно.** В репозиториях Ubuntu лежит устаревший
+`docker-compose` v1; нужен плагин v2:
+
+```bash
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+```
+
+### Обновление
+
+```bash
+cd /opt/url-shortener
+git pull
+docker compose up -d --build
+```
+
+`--build` обязателен: адрес из `BASE_URL` зашивается в бандл фронтенда во
+время сборки, без пересборки префикс в форме останется старым.
+
+---
+
 ## Документация
 
 - [`docs/API.md`](docs/API.md) — эндпоинты, форматы, коды ошибок
